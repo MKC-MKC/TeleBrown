@@ -8,6 +8,7 @@ use GuzzleHttp\Client;
 use Haikiri\TeleBrown\Builders\MultipartRequestBuilder;
 use Haikiri\TeleBrown\Exceptions\TelegramMainException;
 use Haikiri\TeleBrown\Normalizers\ModelNormalizer;
+use Haikiri\TeleBrown\Objects\ResponseParameters;
 use Throwable;
 
 class TeleBrownServer extends TeleBrownServerAbstract
@@ -73,7 +74,13 @@ class TeleBrownServer extends TeleBrownServerAbstract
 		# Валидация ответа.
 		$validResponse = self::validate($body, true);
 		if (!is_array($validResponse) || !($validResponse["ok"] ?? false)) {
-			throw new TelegramMainException(message: $validResponse["description"] ?? "Unknown error", code: $validResponse["error_code"] ?? 0);
+			throw new TelegramMainException(
+				message: $validResponse["description"] ?? "Unknown error",
+				code: $validResponse["error_code"] ?? 0,
+				parameters: is_array($validResponse) && array_key_exists("parameters", $validResponse)
+					? new ResponseParameters($validResponse["parameters"])
+					: null,
+			);
 		}
 
 		return Response::fromResponse($validResponse);
