@@ -43,6 +43,29 @@ final class TeleBrownServerMessageEditingTest extends TestCase
 		}
 	}
 
+	private function createServer(array &$history, array|bool $result): TeleBrownServer
+	{
+		$mock = new MockHandler([
+			new GuzzleResponse(200, [], json_encode(["ok" => true, "result" => $result], JSON_THROW_ON_ERROR)),
+		]);
+		$handler = HandlerStack::create($mock);
+		$handler->push(Middleware::history($history));
+
+		return new class("https://api.telegram.org", "123:TOKEN", $handler) extends TeleBrownServer {
+			public function __construct(string $url, string $token, private readonly HandlerStack $handler)
+			{
+				parent::__construct($url, $token);
+			}
+
+			protected function createClient(array $options): Client
+			{
+				$options["handler"] = $this->handler;
+
+				return parent::createClient($options);
+			}
+		};
+	}
+
 	public function testCaptionPreservesEmptyTextFalseAndNestedEntities(): void
 	{
 		foreach ([false, true] as $inline) {
@@ -66,29 +89,6 @@ final class TeleBrownServerMessageEditingTest extends TestCase
 			$expected += ["caption" => $inline ? "" : "0", "caption_entities" => $inline ? [] : [["type" => "bold", "offset" => 0, "length" => 1]], "show_caption_above_media" => false];
 			self::assertEquals($expected, json_decode((string)$history[0]["request"]->getBody(), true, 512, JSON_THROW_ON_ERROR));
 		}
-	}
-
-	private function createServer(array &$history, array|bool $result): TeleBrownServer
-	{
-		$mock = new MockHandler([
-			new GuzzleResponse(200, [], json_encode(["ok" => true, "result" => $result], JSON_THROW_ON_ERROR)),
-		]);
-		$handler = HandlerStack::create($mock);
-		$handler->push(Middleware::history($history));
-
-		return new class("https://api.telegram.org", "123:TOKEN", $handler) extends TeleBrownServer {
-			public function __construct(string $url, string $token, private readonly HandlerStack $handler)
-			{
-				parent::__construct($url, $token);
-			}
-
-			protected function createClient(array $options): Client
-			{
-				$options["handler"] = $this->handler;
-
-				return parent::createClient($options);
-			}
-		};
 	}
 
 }

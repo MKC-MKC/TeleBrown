@@ -46,6 +46,32 @@ final class TeleBrownServerFileTest extends TestCase
 		}
 	}
 
+	private function createServer(
+		array  &$history,
+		array  $responses,
+		string $url = "https://api.telegram.org",
+		string $token = "123:TOKEN",
+	): TeleBrownServer
+	{
+		$mock = new MockHandler($responses);
+		$handler = HandlerStack::create($mock);
+		$handler->push(Middleware::history($history));
+
+		return new class($url, $token, $handler) extends TeleBrownServer {
+			public function __construct(string $url, string $token, private readonly HandlerStack $handler)
+			{
+				parent::__construct($url, $token);
+			}
+
+			protected function createClient(array $options): Client
+			{
+				$options["handler"] = $this->handler;
+
+				return parent::createClient($options);
+			}
+		};
+	}
+
 	public function testMultipartRequestFiltersNullAndAddsBoundary(): void
 	{
 		$history = [];
@@ -159,32 +185,6 @@ final class TeleBrownServerFileTest extends TestCase
 			self::assertNull($e->getPrevious());
 			self::assertFileDoesNotExist($destination);
 		}
-	}
-
-	private function createServer(
-		array &$history,
-		array $responses,
-		string $url = "https://api.telegram.org",
-		string $token = "123:TOKEN",
-	): TeleBrownServer
-	{
-		$mock = new MockHandler($responses);
-		$handler = HandlerStack::create($mock);
-		$handler->push(Middleware::history($history));
-
-		return new class($url, $token, $handler) extends TeleBrownServer {
-			public function __construct(string $url, string $token, private readonly HandlerStack $handler)
-			{
-				parent::__construct($url, $token);
-			}
-
-			protected function createClient(array $options): Client
-			{
-				$options["handler"] = $this->handler;
-
-				return parent::createClient($options);
-			}
-		};
 	}
 
 }

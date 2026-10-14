@@ -8,8 +8,8 @@ use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response as GuzzleResponse;
 use Haikiri\TeleBrown\Exceptions\TelegramMainException;
-use Haikiri\TeleBrown\Objects\InputMedia;
 use Haikiri\TeleBrown\Objects\InlineKeyboardMarkup;
+use Haikiri\TeleBrown\Objects\InputMedia;
 use Haikiri\TeleBrown\Objects\Message;
 use Haikiri\TeleBrown\Objects\MessageEntity;
 use Haikiri\TeleBrown\TeleBrownServer;
@@ -34,6 +34,32 @@ final class TeleBrownServerEditMediaTest extends TestCase
 				json_decode((string)$history[0]["request"]->getBody(), true, 512, JSON_THROW_ON_ERROR),
 			);
 		}
+	}
+
+	private function createServer(array &$history, array|bool $result, string|null $error = null): TeleBrownServer
+	{
+		$mock = new MockHandler([
+			new GuzzleResponse($error === null ? 200 : 400, [], json_encode(
+				$error === null ? ["ok" => true, "result" => $result] : ["ok" => false, "error_code" => 400, "description" => $error],
+				JSON_THROW_ON_ERROR,
+			)),
+		]);
+		$handler = HandlerStack::create($mock);
+		$handler->push(Middleware::history($history));
+
+		return new class("https://api.telegram.org", "123:TOKEN", $handler) extends TeleBrownServer {
+			public function __construct(string $url, string $token, private readonly HandlerStack $handler)
+			{
+				parent::__construct($url, $token);
+			}
+
+			protected function createClient(array $options): Client
+			{
+				$options["handler"] = $this->handler;
+
+				return parent::createClient($options);
+			}
+		};
 	}
 
 	public function testChatMediaReturnsMessageAndSerializesNestedObjects(): void
@@ -63,6 +89,24 @@ final class TeleBrownServerEditMediaTest extends TestCase
 		$expected["caption_entities"] = [$entity];
 		self::assertSame($expected, json_decode($parts["media"]["contents"], true, 512, JSON_THROW_ON_ERROR));
 		self::assertArrayNotHasKey("inline_message_id", $parts);
+	}
+
+	private function requestParts(array $history): array
+	{
+		$request = $history[0]["request"];
+		self::assertMatchesRegularExpression('/^multipart\/form-data; boundary=.+$/', $request->getHeaderLine("Content-Type"));
+		preg_match('/boundary=(.+)$/', $request->getHeaderLine("Content-Type"), $boundary);
+		$parts = [];
+
+		foreach (explode("--" . $boundary[1], (string)$request->getBody()) as $part) {
+			if (!str_contains($part, "Content-Disposition:")) continue;
+			[$headers, $contents] = explode("\r\n\r\n", $part, 2);
+			preg_match('/name="([^"]+)"/', $headers, $name);
+			preg_match('/filename="([^"]+)"/', $headers, $filename);
+			$parts[$name[1]] = ["contents" => substr($contents, 0, -2), "filename" => $filename[1] ?? null];
+		}
+
+		return $parts;
 	}
 
 	public function testLocalMediaFilesAreAttachedWithoutChangingCaptionOrInput(): void
@@ -134,50 +178,6 @@ final class TeleBrownServerEditMediaTest extends TestCase
 		$this->expectExceptionMessage("Bad Request: wrong file identifier/HTTP URL specified");
 
 		$server->editMessageMedia(["type" => "photo", "media" => "bad-id"], inlineMessageId: "INLINE");
-	}
-
-	private function requestParts(array $history): array
-	{
-		$request = $history[0]["request"];
-		self::assertMatchesRegularExpression('/^multipart\/form-data; boundary=.+$/', $request->getHeaderLine("Content-Type"));
-		preg_match('/boundary=(.+)$/', $request->getHeaderLine("Content-Type"), $boundary);
-		$parts = [];
-
-		foreach (explode("--" . $boundary[1], (string)$request->getBody()) as $part) {
-			if (!str_contains($part, "Content-Disposition:")) continue;
-			[$headers, $contents] = explode("\r\n\r\n", $part, 2);
-			preg_match('/name="([^"]+)"/', $headers, $name);
-			preg_match('/filename="([^"]+)"/', $headers, $filename);
-			$parts[$name[1]] = ["contents" => substr($contents, 0, -2), "filename" => $filename[1] ?? null];
-		}
-
-		return $parts;
-	}
-
-	private function createServer(array &$history, array|bool $result, string|null $error = null): TeleBrownServer
-	{
-		$mock = new MockHandler([
-			new GuzzleResponse($error === null ? 200 : 400, [], json_encode(
-				$error === null ? ["ok" => true, "result" => $result] : ["ok" => false, "error_code" => 400, "description" => $error],
-				JSON_THROW_ON_ERROR,
-			)),
-		]);
-		$handler = HandlerStack::create($mock);
-		$handler->push(Middleware::history($history));
-
-		return new class("https://api.telegram.org", "123:TOKEN", $handler) extends TeleBrownServer {
-			public function __construct(string $url, string $token, private readonly HandlerStack $handler)
-			{
-				parent::__construct($url, $token);
-			}
-
-			protected function createClient(array $options): Client
-			{
-				$options["handler"] = $this->handler;
-
-				return parent::createClient($options);
-			}
-		};
 	}
 
 }

@@ -21,6 +21,26 @@ final class TeleBrownServerBotSettingsTest extends TestCase
 		self::assertSame(["user_id" => 456, "is_access_restricted" => false, "added_user_ids" => []], json_decode((string)$history[0]["request"]->getBody(), true, 512, JSON_THROW_ON_ERROR));
 	}
 
+	private function createServer(array &$history, mixed $result): TeleBrownServer
+	{
+		$mock = new MockHandler([new GuzzleResponse(200, [], json_encode(["ok" => true, "result" => $result], JSON_THROW_ON_ERROR))]);
+		$handler = HandlerStack::create($mock);
+		$handler->push(Middleware::history($history));
+
+		return new class("https://telegram.example.test", "123:TOKEN", $handler) extends TeleBrownServer {
+			public function __construct(string $url, string $token, private readonly HandlerStack $handler)
+			{
+				parent::__construct($url, $token);
+			}
+
+			protected function createClient(array $options): Client
+			{
+				$options["handler"] = $this->handler;
+				return parent::createClient($options);
+			}
+		};
+	}
+
 	public function testManagedAccessHydratesUsersAndPreservesEmptyList(): void
 	{
 		$history = [];
@@ -77,26 +97,6 @@ final class TeleBrownServerBotSettingsTest extends TestCase
 		$history = [];
 		self::assertTrue($this->createServer($history, true)->setChatMenuButton(menuButton: new Objects\MenuButton(["type" => "web_app", "text" => "Открыть", "web_app" => new Objects\WebAppInfo(["url" => "https://example.com/app"])])));
 		self::assertSame(["menu_button" => ["type" => "web_app", "text" => "Открыть", "web_app" => ["url" => "https://example.com/app"]]], json_decode((string)$history[0]["request"]->getBody(), true, 512, JSON_THROW_ON_ERROR));
-	}
-
-	private function createServer(array &$history, mixed $result): TeleBrownServer
-	{
-		$mock = new MockHandler([new GuzzleResponse(200, [], json_encode(["ok" => true, "result" => $result], JSON_THROW_ON_ERROR))]);
-		$handler = HandlerStack::create($mock);
-		$handler->push(Middleware::history($history));
-
-		return new class("https://telegram.example.test", "123:TOKEN", $handler) extends TeleBrownServer {
-			public function __construct(string $url, string $token, private readonly HandlerStack $handler)
-			{
-				parent::__construct($url, $token);
-			}
-
-			protected function createClient(array $options): Client
-			{
-				$options["handler"] = $this->handler;
-				return parent::createClient($options);
-			}
-		};
 	}
 
 }

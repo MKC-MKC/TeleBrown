@@ -33,21 +33,6 @@ final class TeleBrownServerCollectionsTest extends TestCase
 		self::assertSame(8, $audios->getAudios()[0]->getDuration());
 	}
 
-	public function testCopyMessagesReturnsOnlyCopiedIdentifiers(): void
-	{
-		$history = [];
-		$server = $this->createServer($history, [["message_id" => 50], ["message_id" => 51]]);
-		$messages = $server->copyMessages(17, 18, [1, 2, 3], removeCaption: false);
-		self::assertSame([50, 51], array_map(static fn(Objects\MessageId $message): int => $message->getId(), $messages));
-		$body = json_decode((string)$history[0]["request"]->getBody(), true, 512, JSON_THROW_ON_ERROR);
-		self::assertSame([1, 2, 3], $body["message_ids"]);
-		self::assertFalse($body["remove_caption"]);
-
-		$history = [];
-		$server = $this->createServer($history, []);
-		self::assertSame([], $server->copyMessages(17, 18, [1]));
-	}
-
 	private function createServer(array &$history, array $result): TeleBrownServer
 	{
 		$handler = HandlerStack::create(new MockHandler([new GuzzleResponse(200, [], json_encode(["ok" => true, "result" => $result], JSON_THROW_ON_ERROR))]));
@@ -64,6 +49,21 @@ final class TeleBrownServerCollectionsTest extends TestCase
 				return parent::createClient($options);
 			}
 		};
+	}
+
+	public function testCopyMessagesReturnsOnlyCopiedIdentifiers(): void
+	{
+		$history = [];
+		$server = $this->createServer($history, [["message_id" => 50], ["message_id" => 51]]);
+		$messages = $server->copyMessages(17, 18, [1, 2, 3], removeCaption: false);
+		self::assertSame([50, 51], array_map(static fn(Objects\MessageId $message): int => $message->getId(), $messages));
+		$body = json_decode((string)$history[0]["request"]->getBody(), true, 512, JSON_THROW_ON_ERROR);
+		self::assertSame([1, 2, 3], $body["message_ids"]);
+		self::assertFalse($body["remove_caption"]);
+
+		$history = [];
+		$server = $this->createServer($history, []);
+		self::assertSame([], $server->copyMessages(17, 18, [1]));
 	}
 
 }

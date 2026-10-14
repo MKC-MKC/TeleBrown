@@ -93,38 +93,6 @@ final class TeleBrownServerDirectMessagesTest extends TestCase
 		);
 	}
 
-	public function testAdministratorRightsExposeAndSendCurrentFields(): void
-	{
-		$history = [];
-		$server = $this->createServer($history);
-		$fields = [
-			"can_manage_direct_messages" => true,
-			"can_manage_tags" => true,
-			"can_send_welcome_messages" => true,
-		];
-
-		$server->promoteChatMember(
-			chatId: -1000000000042,
-			userId: 73,
-			canManageDirectMessages: true,
-			canManageTags: true,
-			canSendWelcomeMessages: true,
-		);
-
-		self::assertSame(
-			["chat_id" => -1000000000042, "user_id" => 73] + $fields,
-			$this->requestBody($history, 0),
-		);
-		$rights = new ChatAdministratorRights($fields);
-		$member = new ChatMemberAdministrator($fields);
-		self::assertTrue($rights->canManageDirectMessages());
-		self::assertTrue($rights->canManageTags());
-		self::assertTrue($rights->canSendWelcomeMessages());
-		self::assertTrue($member->canManageDirectMessages());
-		self::assertTrue($member->canManageTags());
-		self::assertTrue($member->canSendWelcomeMessages());
-	}
-
 	private function createServer(array &$history): TeleBrownServer
 	{
 		$mock = new MockHandler([
@@ -155,6 +123,38 @@ final class TeleBrownServerDirectMessagesTest extends TestCase
 	private function requestBody(array $history, int $index): array
 	{
 		return json_decode((string)$history[$index]["request"]->getBody(), true, 512, JSON_THROW_ON_ERROR);
+	}
+
+	public function testAdministratorRightsExposeAndSendCurrentFields(): void
+	{
+		$history = [];
+		$server = $this->createServer($history);
+		$fields = [
+			"can_manage_direct_messages" => true,
+			"can_manage_tags" => true,
+			"can_send_welcome_messages" => true,
+		];
+
+		$server->promoteChatMember(
+			chatId: -1000000000042,
+			userId: 73,
+			canManageDirectMessages: true,
+			canManageTags: true,
+			canSendWelcomeMessages: true,
+		);
+
+		self::assertSame(
+			["chat_id" => -1000000000042, "user_id" => 73] + $fields,
+			$this->requestBody($history, 0),
+		);
+		$rights = new ChatAdministratorRights($fields);
+		$member = new ChatMemberAdministrator($fields);
+		self::assertTrue($rights->canManageDirectMessages());
+		self::assertTrue($rights->canManageTags());
+		self::assertTrue($rights->canSendWelcomeMessages());
+		self::assertTrue($member->canManageDirectMessages());
+		self::assertTrue($member->canManageTags());
+		self::assertTrue($member->canSendWelcomeMessages());
 	}
 
 }

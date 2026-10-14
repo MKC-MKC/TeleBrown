@@ -16,6 +16,24 @@ use PHPUnit\Framework\TestCase;
 final class TeleBrownServerErrorsTest extends TestCase
 {
 
+	/**
+	 * Подбираем нарушения типов обязательных значений объекта ResponseParameters.
+	 *
+	 * @return array<string, array{mixed, class-string<Throwable>}>
+	 */
+	public static function malformedParameters(): array
+	{
+		return [
+			"non-object" => ["30", TypeError::class],
+			"null-object" => [null, TypeError::class],
+			"string-retry" => [["retry_after" => "30"], UnexpectedValueException::class],
+			"null-retry" => [["retry_after" => null], UnexpectedValueException::class],
+			"fractional-retry" => [["retry_after" => 0.5], UnexpectedValueException::class],
+			"boolean-migration" => [["migrate_to_chat_id" => true], UnexpectedValueException::class],
+			"string-migration" => [["migrate_to_chat_id" => "-1001234567890"], UnexpectedValueException::class],
+		];
+	}
+
 	public function testTelegramHttpErrorsPreserveDescriptionAndCodeWithoutToken(): void
 	{
 		$errors = [
@@ -26,8 +44,8 @@ final class TeleBrownServerErrorsTest extends TestCase
 		$server = $this->createServer(array_map(
 			static fn(array $error): GuzzleResponse => new GuzzleResponse(
 				$error[0], [], json_encode([
-					"ok" => false, "error_code" => $error[0], "description" => $error[1],
-				], JSON_THROW_ON_ERROR),
+				"ok" => false, "error_code" => $error[0], "description" => $error[1],
+			], JSON_THROW_ON_ERROR),
 			),
 			$errors,
 		));
@@ -45,6 +63,25 @@ final class TeleBrownServerErrorsTest extends TestCase
 				self::assertNull($e->getParameters());
 			}
 		}
+	}
+
+	private function createServer(array $responses): TeleBrownServer
+	{
+		$handler = HandlerStack::create(new MockHandler($responses));
+
+		return new class("https://telegram.example.test", "123:SECRET_TOKEN", $handler) extends TeleBrownServer {
+			public function __construct(string $url, string $token, private readonly HandlerStack $handler)
+			{
+				parent::__construct($url, $token);
+			}
+
+			protected function createClient(array $options): Client
+			{
+				$options["handler"] = $this->handler;
+
+				return parent::createClient($options);
+			}
+		};
 	}
 
 	public function testFloodControlPreservesRetryParameters(): void
@@ -114,24 +151,6 @@ final class TeleBrownServerErrorsTest extends TestCase
 		$server->sendMessage(17, "Hello");
 	}
 
-	/**
-	 * Подбираем нарушения типов обязательных значений объекта ResponseParameters.
-	 *
-	 * @return array<string, array{mixed, class-string<Throwable>}>
-	 */
-	public static function malformedParameters(): array
-	{
-		return [
-			"non-object" => ["30", TypeError::class],
-			"null-object" => [null, TypeError::class],
-			"string-retry" => [["retry_after" => "30"], UnexpectedValueException::class],
-			"null-retry" => [["retry_after" => null], UnexpectedValueException::class],
-			"fractional-retry" => [["retry_after" => 0.5], UnexpectedValueException::class],
-			"boolean-migration" => [["migrate_to_chat_id" => true], UnexpectedValueException::class],
-			"string-migration" => [["migrate_to_chat_id" => "-1001234567890"], UnexpectedValueException::class],
-		];
-	}
-
 	public function testConnectionFailureDoesNotRetainSecretUrlInExceptionChain(): void
 	{
 		$secretUrl = "https://telegram.example.test/bot123:SECRET_TOKEN/sendMessage";
@@ -148,25 +167,6 @@ final class TeleBrownServerErrorsTest extends TestCase
 			self::assertStringNotContainsString("telegram.example.test", (string)$e);
 			self::assertNull($e->getPrevious());
 		}
-	}
-
-	private function createServer(array $responses): TeleBrownServer
-	{
-		$handler = HandlerStack::create(new MockHandler($responses));
-
-		return new class("https://telegram.example.test", "123:SECRET_TOKEN", $handler) extends TeleBrownServer {
-			public function __construct(string $url, string $token, private readonly HandlerStack $handler)
-			{
-				parent::__construct($url, $token);
-			}
-
-			protected function createClient(array $options): Client
-			{
-				$options["handler"] = $this->handler;
-
-				return parent::createClient($options);
-			}
-		};
 	}
 
 }

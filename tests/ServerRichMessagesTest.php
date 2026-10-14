@@ -7,7 +7,6 @@ use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response as GuzzleResponse;
-use Haikiri\TeleBrown\Enums\ParseModeEnum;
 use Haikiri\TeleBrown\Objects;
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
@@ -45,6 +44,43 @@ final class TeleBrownServerRichMessagesTest extends TestCase
 		} finally {
 			unlink($path);
 		}
+	}
+
+	private function createServer(array &$history, mixed $result): TeleBrownServer
+	{
+		$handler = HandlerStack::create(new MockHandler([new GuzzleResponse(200, [], json_encode(["ok" => true, "result" => $result], JSON_THROW_ON_ERROR))]));
+		$handler->push(Middleware::history($history));
+
+		return new class("https://telegram.example.test", "123:TOKEN", $handler) extends TeleBrownServer {
+			public function __construct(string $url, string $token, private readonly HandlerStack $handler)
+			{
+				parent::__construct($url, $token);
+			}
+
+			protected function createClient(array $options): Client
+			{
+				$options["handler"] = $this->handler;
+				return parent::createClient($options);
+			}
+		};
+	}
+
+	private function requestParts(array $history): array
+	{
+		$request = $history[0]["request"];
+		self::assertMatchesRegularExpression('/^multipart\/form-data; boundary=.+$/', $request->getHeaderLine("Content-Type"));
+		preg_match('/boundary=(.+)$/', $request->getHeaderLine("Content-Type"), $boundary);
+		$parts = [];
+
+		foreach (explode("--" . $boundary[1], (string)$request->getBody()) as $part) {
+			if (!str_contains($part, "Content-Disposition:")) continue;
+			[$headers, $contents] = explode("\r\n\r\n", $part, 2);
+			preg_match('/name="([^"]+)"/', $headers, $name);
+			preg_match('/filename="([^"]+)"/', $headers, $filename);
+			$parts[$name[1]] = ["contents" => substr($contents, 0, -2), "filename" => $filename[1] ?? null];
+		}
+
+		return $parts;
 	}
 
 	public function testRichDraftUsesJsonAndPreservesStopOptions(): void
@@ -94,43 +130,6 @@ final class TeleBrownServerRichMessagesTest extends TestCase
 		$request = $history[0]["request"];
 		self::assertSame("application/json", $request->getHeaderLine("Content-Type"));
 		self::assertSame(["rich_message" => $rich->getAsArray(), "inline_message_id" => "inline-id"], json_decode((string)$request->getBody(), true, 512, JSON_THROW_ON_ERROR));
-	}
-
-	private function requestParts(array $history): array
-	{
-		$request = $history[0]["request"];
-		self::assertMatchesRegularExpression('/^multipart\/form-data; boundary=.+$/', $request->getHeaderLine("Content-Type"));
-		preg_match('/boundary=(.+)$/', $request->getHeaderLine("Content-Type"), $boundary);
-		$parts = [];
-
-		foreach (explode("--" . $boundary[1], (string)$request->getBody()) as $part) {
-			if (!str_contains($part, "Content-Disposition:")) continue;
-			[$headers, $contents] = explode("\r\n\r\n", $part, 2);
-			preg_match('/name="([^"]+)"/', $headers, $name);
-			preg_match('/filename="([^"]+)"/', $headers, $filename);
-			$parts[$name[1]] = ["contents" => substr($contents, 0, -2), "filename" => $filename[1] ?? null];
-		}
-
-		return $parts;
-	}
-
-	private function createServer(array &$history, mixed $result): TeleBrownServer
-	{
-		$handler = HandlerStack::create(new MockHandler([new GuzzleResponse(200, [], json_encode(["ok" => true, "result" => $result], JSON_THROW_ON_ERROR))]));
-		$handler->push(Middleware::history($history));
-
-		return new class("https://telegram.example.test", "123:TOKEN", $handler) extends TeleBrownServer {
-			public function __construct(string $url, string $token, private readonly HandlerStack $handler)
-			{
-				parent::__construct($url, $token);
-			}
-
-			protected function createClient(array $options): Client
-			{
-				$options["handler"] = $this->handler;
-				return parent::createClient($options);
-			}
-		};
 	}
 
 }

@@ -26,6 +26,26 @@ final class TeleBrownServerStickersTest extends TestCase
 		self::assertSame([], $this->createServer($history, [])->getCustomEmojiStickers(["123456"]));
 	}
 
+	private function createServer(array &$history, mixed $result): TeleBrownServer
+	{
+		$mock = new MockHandler([new GuzzleResponse(200, [], json_encode(["ok" => true, "result" => $result], JSON_THROW_ON_ERROR))]);
+		$handler = HandlerStack::create($mock);
+		$handler->push(Middleware::history($history));
+
+		return new class("https://telegram.example.test", "123:TOKEN", $handler) extends TeleBrownServer {
+			public function __construct(string $url, string $token, private readonly HandlerStack $handler)
+			{
+				parent::__construct($url, $token);
+			}
+
+			protected function createClient(array $options): Client
+			{
+				$options["handler"] = $this->handler;
+				return parent::createClient($options);
+			}
+		};
+	}
+
 	public function testStickerUploadSendsFileAndReturnsReusableIdentifier(): void
 	{
 		$path = tempnam(sys_get_temp_dir(), "telebrown-sticker-");
@@ -68,26 +88,6 @@ final class TeleBrownServerStickersTest extends TestCase
 		$history = [];
 		self::assertTrue($this->createServer($history, true)->setStickerMaskPosition("file-id"));
 		self::assertSame(["sticker" => "file-id"], json_decode((string)$history[0]["request"]->getBody(), true, 512, JSON_THROW_ON_ERROR));
-	}
-
-	private function createServer(array &$history, mixed $result): TeleBrownServer
-	{
-		$mock = new MockHandler([new GuzzleResponse(200, [], json_encode(["ok" => true, "result" => $result], JSON_THROW_ON_ERROR))]);
-		$handler = HandlerStack::create($mock);
-		$handler->push(Middleware::history($history));
-
-		return new class("https://telegram.example.test", "123:TOKEN", $handler) extends TeleBrownServer {
-			public function __construct(string $url, string $token, private readonly HandlerStack $handler)
-			{
-				parent::__construct($url, $token);
-			}
-
-			protected function createClient(array $options): Client
-			{
-				$options["handler"] = $this->handler;
-				return parent::createClient($options);
-			}
-		};
 	}
 
 }

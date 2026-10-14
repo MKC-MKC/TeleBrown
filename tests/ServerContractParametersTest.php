@@ -31,32 +31,6 @@ final class TeleBrownServerContractParametersTest extends TestCase
 		self::assertSame(["url" => "https://bot.example.test/hook", "allowed_updates" => []], $this->requestBody($history, 3));
 	}
 
-	public function testMessageReactionAcceptsEmojiAndCustomEmojiObjects(): void
-	{
-		$history = [];
-		$server = $this->createServer($history, 2);
-
-		$server->setMessageReaction(-1000000000042, 17, EmojiEnum::RED_HEART);
-		$server->setMessageReaction(-1000000000042, 18, new ReactionTypeCustomEmoji("5368324170671202286"));
-
-		self::assertSame(
-			[
-				"chat_id" => -1000000000042,
-				"message_id" => 17,
-				"reaction" => [["type" => "emoji", "emoji" => EmojiEnum::RED_HEART->value]],
-			],
-			$this->requestBody($history, 0),
-		);
-		self::assertSame(
-			[
-				"chat_id" => -1000000000042,
-				"message_id" => 18,
-				"reaction" => [["type" => "custom_emoji", "custom_emoji_id" => "5368324170671202286"]],
-			],
-			$this->requestBody($history, 1),
-		);
-	}
-
 	private function createServer(array &$history, int $responseCount): TeleBrownServer
 	{
 		$mock = new MockHandler(array_map(
@@ -84,6 +58,32 @@ final class TeleBrownServerContractParametersTest extends TestCase
 	private function requestBody(array $history, int $index): array
 	{
 		return json_decode((string)$history[$index]["request"]->getBody(), true, 512, JSON_THROW_ON_ERROR);
+	}
+
+	public function testMessageReactionAcceptsEmojiAndCustomEmojiObjects(): void
+	{
+		$history = [];
+		$server = $this->createServer($history, 2);
+
+		$server->setMessageReaction(-1000000000042, 17, EmojiEnum::RED_HEART);
+		$server->setMessageReaction(-1000000000042, 18, new ReactionTypeCustomEmoji("5368324170671202286"));
+
+		self::assertSame(
+			[
+				"chat_id" => -1000000000042,
+				"message_id" => 17,
+				"reaction" => [["type" => "emoji", "emoji" => EmojiEnum::RED_HEART->value]],
+			],
+			$this->requestBody($history, 0),
+		);
+		self::assertSame(
+			[
+				"chat_id" => -1000000000042,
+				"message_id" => 18,
+				"reaction" => [["type" => "custom_emoji", "custom_emoji_id" => "5368324170671202286"]],
+			],
+			$this->requestBody($history, 1),
+		);
 	}
 
 }

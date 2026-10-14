@@ -11,20 +11,6 @@ final class MultipartNestedUploadsTest extends TestCase
 	private string $source;
 	private array $parts = [];
 
-	protected function setUp(): void
-	{
-		$this->source = tempnam(sys_get_temp_dir(), "telebrown-nested-");
-		file_put_contents($this->source, "nested-upload");
-	}
-
-	protected function tearDown(): void
-	{
-		foreach ($this->parts as $part) {
-			if (is_resource($part["contents"])) fclose($part["contents"]);
-		}
-		unlink($this->source);
-	}
-
 	public function testAlbumFilesHaveDistinctAttachmentNamesAndCaptionsStayText(): void
 	{
 		$this->parts = MultipartRequestBuilder::build(["media" => [
@@ -44,6 +30,21 @@ final class MultipartNestedUploadsTest extends TestCase
 		self::assertSame("file-id", $media[3]["media"]);
 		self::assertSame("https://example.test/file.pdf", $media[4]["media"]);
 		self::assertCount(8, $this->parts);
+	}
+
+	private function decode(string $name): array
+	{
+		$parts = array_column($this->parts, "contents", "name");
+		return json_decode($parts[$name], true, 512, JSON_THROW_ON_ERROR);
+	}
+
+	private function assertAttachment(string $reference, string $name): void
+	{
+		self::assertSame("attach://" . $name, $reference);
+		$parts = array_column($this->parts, null, "name");
+		self::assertIsResource($parts[$name]["contents"]);
+		self::assertSame("nested-upload", stream_get_contents($parts[$name]["contents"]));
+		self::assertSame(basename($this->source), $parts[$name]["filename"]);
 	}
 
 	public function testProfilePhotosAndLivePhotoUseTheirFileFields(): void
@@ -87,19 +88,18 @@ final class MultipartNestedUploadsTest extends TestCase
 		self::assertCount(8, $this->parts);
 	}
 
-	private function decode(string $name): array
+	protected function setUp(): void
 	{
-		$parts = array_column($this->parts, "contents", "name");
-		return json_decode($parts[$name], true, 512, JSON_THROW_ON_ERROR);
+		$this->source = tempnam(sys_get_temp_dir(), "telebrown-nested-");
+		file_put_contents($this->source, "nested-upload");
 	}
 
-	private function assertAttachment(string $reference, string $name): void
+	protected function tearDown(): void
 	{
-		self::assertSame("attach://" . $name, $reference);
-		$parts = array_column($this->parts, null, "name");
-		self::assertIsResource($parts[$name]["contents"]);
-		self::assertSame("nested-upload", stream_get_contents($parts[$name]["contents"]));
-		self::assertSame(basename($this->source), $parts[$name]["filename"]);
+		foreach ($this->parts as $part) {
+			if (is_resource($part["contents"])) fclose($part["contents"]);
+		}
+		unlink($this->source);
 	}
 
 }

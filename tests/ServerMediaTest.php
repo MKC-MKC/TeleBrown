@@ -43,6 +43,51 @@ final class TeleBrownServerMediaTest extends TestCase
 		}
 	}
 
+	private function createServer(array &$history, string $field, ?GuzzleResponse $response = null): TeleBrownServer
+	{
+		$media = ["file_id" => "result-id", "file_unique_id" => "unique-id", "width" => 640, "height" => 480];
+		$mock = new MockHandler([$response ?? new GuzzleResponse(200, [], json_encode([
+				"ok" => true, "result" => [
+					"message_id" => 42, "date" => 1788960000, "chat" => ["id" => 17, "type" => "private"],
+					$field => $field === "photo" ? [$media] : $media + ["duration" => 8],
+				],
+			], JSON_THROW_ON_ERROR))]);
+		$handler = HandlerStack::create($mock);
+		$handler->push(Middleware::history($history));
+
+		return new class("https://telegram.example.test", "123:TOKEN", $handler) extends TeleBrownServer {
+			public function __construct(string $url, string $token, private readonly HandlerStack $handler)
+			{
+				parent::__construct($url, $token);
+			}
+
+			protected function createClient(array $options): Client
+			{
+				$options["handler"] = $this->handler;
+
+				return parent::createClient($options);
+			}
+		};
+	}
+
+	private function requestParts(array $history): array
+	{
+		$request = $history[0]["request"];
+		self::assertMatchesRegularExpression('/^multipart\/form-data; boundary=.+$/', $request->getHeaderLine("Content-Type"));
+		preg_match('/boundary=(.+)$/', $request->getHeaderLine("Content-Type"), $boundary);
+		$parts = [];
+
+		foreach (explode("--" . $boundary[1], (string)$request->getBody()) as $part) {
+			if (!str_contains($part, "Content-Disposition:")) continue;
+			[$headers, $contents] = explode("\r\n\r\n", $part, 2);
+			preg_match('/name="([^"]+)"/', $headers, $name);
+			preg_match('/filename="([^"]+)"/', $headers, $filename);
+			$parts[$name[1]] = ["contents" => substr($contents, 0, -2), "filename" => $filename[1] ?? null];
+		}
+
+		return $parts;
+	}
+
 	public function testLocalMediaThumbnailAndCoverAreUploadedWhileCaptionStaysText(): void
 	{
 		$source = tempnam(sys_get_temp_dir(), "telebrown-media-");
@@ -178,51 +223,6 @@ final class TeleBrownServerMediaTest extends TestCase
 				self::assertSame("Bad Request: wrong file identifier/HTTP URL specified", $e->getMessage());
 			}
 		}
-	}
-
-	private function requestParts(array $history): array
-	{
-		$request = $history[0]["request"];
-		self::assertMatchesRegularExpression('/^multipart\/form-data; boundary=.+$/', $request->getHeaderLine("Content-Type"));
-		preg_match('/boundary=(.+)$/', $request->getHeaderLine("Content-Type"), $boundary);
-		$parts = [];
-
-		foreach (explode("--" . $boundary[1], (string)$request->getBody()) as $part) {
-			if (!str_contains($part, "Content-Disposition:")) continue;
-			[$headers, $contents] = explode("\r\n\r\n", $part, 2);
-			preg_match('/name="([^"]+)"/', $headers, $name);
-			preg_match('/filename="([^"]+)"/', $headers, $filename);
-			$parts[$name[1]] = ["contents" => substr($contents, 0, -2), "filename" => $filename[1] ?? null];
-		}
-
-		return $parts;
-	}
-
-	private function createServer(array &$history, string $field, ?GuzzleResponse $response = null): TeleBrownServer
-	{
-		$media = ["file_id" => "result-id", "file_unique_id" => "unique-id", "width" => 640, "height" => 480];
-		$mock = new MockHandler([$response ?? new GuzzleResponse(200, [], json_encode([
-			"ok" => true, "result" => [
-				"message_id" => 42, "date" => 1788960000, "chat" => ["id" => 17, "type" => "private"],
-				$field => $field === "photo" ? [$media] : $media + ["duration" => 8],
-			],
-		], JSON_THROW_ON_ERROR))]);
-		$handler = HandlerStack::create($mock);
-		$handler->push(Middleware::history($history));
-
-		return new class("https://telegram.example.test", "123:TOKEN", $handler) extends TeleBrownServer {
-			public function __construct(string $url, string $token, private readonly HandlerStack $handler)
-			{
-				parent::__construct($url, $token);
-			}
-
-			protected function createClient(array $options): Client
-			{
-				$options["handler"] = $this->handler;
-
-				return parent::createClient($options);
-			}
-		};
 	}
 
 }

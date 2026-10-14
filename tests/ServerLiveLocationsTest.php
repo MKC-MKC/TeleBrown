@@ -29,6 +29,32 @@ final class TeleBrownServerLiveLocationsTest extends TestCase
 		);
 	}
 
+	private function createServer(array &$history, array|bool $result, string|null $error = null): TeleBrownServer
+	{
+		$mock = new MockHandler([
+			new GuzzleResponse($error === null ? 200 : 400, [], json_encode(
+				$error === null ? ["ok" => true, "result" => $result] : ["ok" => false, "error_code" => 400, "description" => $error],
+				JSON_THROW_ON_ERROR,
+			)),
+		]);
+		$handler = HandlerStack::create($mock);
+		$handler->push(Middleware::history($history));
+
+		return new class("https://api.telegram.org", "123:TOKEN", $handler) extends TeleBrownServer {
+			public function __construct(string $url, string $token, private readonly HandlerStack $handler)
+			{
+				parent::__construct($url, $token);
+			}
+
+			protected function createClient(array $options): Client
+			{
+				$options["handler"] = $this->handler;
+
+				return parent::createClient($options);
+			}
+		};
+	}
+
 	public function testEditChatLocationReturnsMessageAndPassesOptionalParameters(): void
 	{
 		$history = [];
@@ -112,32 +138,6 @@ final class TeleBrownServerLiveLocationsTest extends TestCase
 		$this->expectExceptionMessage("Bad Request: message to edit not found");
 
 		$server->stopMessageLiveLocation(inlineMessageId: "INLINE");
-	}
-
-	private function createServer(array &$history, array|bool $result, string|null $error = null): TeleBrownServer
-	{
-		$mock = new MockHandler([
-			new GuzzleResponse($error === null ? 200 : 400, [], json_encode(
-				$error === null ? ["ok" => true, "result" => $result] : ["ok" => false, "error_code" => 400, "description" => $error],
-				JSON_THROW_ON_ERROR,
-			)),
-		]);
-		$handler = HandlerStack::create($mock);
-		$handler->push(Middleware::history($history));
-
-		return new class("https://api.telegram.org", "123:TOKEN", $handler) extends TeleBrownServer {
-			public function __construct(string $url, string $token, private readonly HandlerStack $handler)
-			{
-				parent::__construct($url, $token);
-			}
-
-			protected function createClient(array $options): Client
-			{
-				$options["handler"] = $this->handler;
-
-				return parent::createClient($options);
-			}
-		};
 	}
 
 }

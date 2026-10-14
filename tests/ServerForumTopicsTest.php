@@ -37,6 +37,44 @@ final class TeleBrownServerForumTopicsTest extends TestCase
 		]);
 	}
 
+	private function createServer(array &$history, array $results, array $responses = []): TeleBrownServer
+	{
+		$mock = new MockHandler(array_merge(array_map(
+			static fn($result): GuzzleResponse => new GuzzleResponse(
+				200, [], json_encode(["ok" => true, "result" => $result], JSON_THROW_ON_ERROR),
+			),
+			$results,
+		), $responses));
+		$handler = HandlerStack::create($mock);
+		$handler->push(Middleware::history($history));
+
+		return new class("https://telegram.example.test", "123:TOKEN", $handler) extends TeleBrownServer {
+			public function __construct(string $url, string $token, private readonly HandlerStack $handler)
+			{
+				parent::__construct($url, $token);
+			}
+
+			protected function createClient(array $options): Client
+			{
+				$options["handler"] = $this->handler;
+
+				return parent::createClient($options);
+			}
+		};
+	}
+
+	private function assertRequest(array $history, int $index, string $method, array $params): void
+	{
+		self::assertSame(
+			"https://telegram.example.test/bot123:TOKEN/" . $method,
+			(string)$history[$index]["request"]->getUri(),
+		);
+		self::assertSame(
+			$params,
+			json_decode((string)$history[$index]["request"]->getBody(), true, 512, JSON_THROW_ON_ERROR),
+		);
+	}
+
 	public function testEditTopicPreservesEmptyValuesAndOmitsNulls(): void
 	{
 		$history = [];
@@ -50,8 +88,8 @@ final class TeleBrownServerForumTopicsTest extends TestCase
 		$this->assertRequest($history, 0, "editForumTopic", $params);
 		$this->assertRequest($history, 1, "editForumTopic", $params + ["name" => "", "icon_custom_emoji_id" => ""]);
 		$this->assertRequest($history, 2, "editForumTopic", $params + [
-			"name" => "Новое название", "icon_custom_emoji_id" => "5368324170671202286",
-		]);
+				"name" => "Новое название", "icon_custom_emoji_id" => "5368324170671202286",
+			]);
 	}
 
 	public function testTopicLifecycleAndGeneralTopicRoutes(): void
@@ -106,44 +144,6 @@ final class TeleBrownServerForumTopicsTest extends TestCase
 		$this->expectExceptionMessage("TOPIC_ID_INVALID");
 
 		$server->deleteForumTopic("@forum", 42);
-	}
-
-	private function createServer(array &$history, array $results, array $responses = []): TeleBrownServer
-	{
-		$mock = new MockHandler(array_merge(array_map(
-			static fn($result): GuzzleResponse => new GuzzleResponse(
-				200, [], json_encode(["ok" => true, "result" => $result], JSON_THROW_ON_ERROR),
-			),
-			$results,
-		), $responses));
-		$handler = HandlerStack::create($mock);
-		$handler->push(Middleware::history($history));
-
-		return new class("https://telegram.example.test", "123:TOKEN", $handler) extends TeleBrownServer {
-			public function __construct(string $url, string $token, private readonly HandlerStack $handler)
-			{
-				parent::__construct($url, $token);
-			}
-
-			protected function createClient(array $options): Client
-			{
-				$options["handler"] = $this->handler;
-
-				return parent::createClient($options);
-			}
-		};
-	}
-
-	private function assertRequest(array $history, int $index, string $method, array $params): void
-	{
-		self::assertSame(
-			"https://telegram.example.test/bot123:TOKEN/" . $method,
-			(string)$history[$index]["request"]->getUri(),
-		);
-		self::assertSame(
-			$params,
-			json_decode((string)$history[$index]["request"]->getBody(), true, 512, JSON_THROW_ON_ERROR),
-		);
 	}
 
 }

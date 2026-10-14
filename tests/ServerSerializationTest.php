@@ -70,6 +70,27 @@ final class TeleBrownServerSerializationTest extends TestCase
 		], json_decode((string)$history[0]["request"]->getBody(), true, 512, JSON_THROW_ON_ERROR));
 	}
 
+	private function createServer(array &$history): TeleBrownServer
+	{
+		$mock = new MockHandler([new GuzzleResponse(200, [], '{"ok":true,"result":{"message_id":1}}')]);
+		$handler = HandlerStack::create($mock);
+		$handler->push(Middleware::history($history));
+
+		return new class("https://telegram.example.test", "123:TOKEN", $handler) extends TeleBrownServer {
+			public function __construct(string $url, string $token, private readonly HandlerStack $handler)
+			{
+				parent::__construct($url, $token);
+			}
+
+			protected function createClient(array $options): Client
+			{
+				$options["handler"] = $this->handler;
+
+				return parent::createClient($options);
+			}
+		};
+	}
+
 	public function testDirectRequestDoesNotDoubleEncodeModels(): void
 	{
 		$history = [];
@@ -108,27 +129,6 @@ final class TeleBrownServerSerializationTest extends TestCase
 		$body = (string)$history[0]["request"]->getBody();
 		self::assertStringContainsString('[{"type":"bold","offset":0,"length":5}]', $body);
 		self::assertStringContainsString('{"inline_keyboard":[[{"text":"OK","callback_data":"ok"}]]}', $body);
-	}
-
-	private function createServer(array &$history): TeleBrownServer
-	{
-		$mock = new MockHandler([new GuzzleResponse(200, [], '{"ok":true,"result":{"message_id":1}}')]);
-		$handler = HandlerStack::create($mock);
-		$handler->push(Middleware::history($history));
-
-		return new class("https://telegram.example.test", "123:TOKEN", $handler) extends TeleBrownServer {
-			public function __construct(string $url, string $token, private readonly HandlerStack $handler)
-			{
-				parent::__construct($url, $token);
-			}
-
-			protected function createClient(array $options): Client
-			{
-				$options["handler"] = $this->handler;
-
-				return parent::createClient($options);
-			}
-		};
 	}
 
 }

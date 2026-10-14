@@ -33,6 +33,29 @@ final class TeleBrownServerEditMessageTest extends TestCase
 		);
 	}
 
+	private function createServer(array &$history, array|bool $result): TeleBrownServer
+	{
+		$mock = new MockHandler([
+			new GuzzleResponse(200, [], json_encode(["ok" => true, "result" => $result], JSON_THROW_ON_ERROR)),
+		]);
+		$handler = HandlerStack::create($mock);
+		$handler->push(Middleware::history($history));
+
+		return new class("https://api.telegram.org", "123:TOKEN", $handler) extends TeleBrownServer {
+			public function __construct(string $url, string $token, private readonly HandlerStack $handler)
+			{
+				parent::__construct($url, $token);
+			}
+
+			protected function createClient(array $options): Client
+			{
+				$options["handler"] = $this->handler;
+
+				return parent::createClient($options);
+			}
+		};
+	}
+
 	public function testEditChatMessageReturnsMessageAndPreservesPositionalArguments(): void
 	{
 		$history = [];
@@ -70,29 +93,6 @@ final class TeleBrownServerEditMessageTest extends TestCase
 			["rich_message" => $content, "inline_message_id" => "INLINE_MESSAGE_ID"],
 			json_decode((string)$history[0]["request"]->getBody(), true, 512, JSON_THROW_ON_ERROR),
 		);
-	}
-
-	private function createServer(array &$history, array|bool $result): TeleBrownServer
-	{
-		$mock = new MockHandler([
-			new GuzzleResponse(200, [], json_encode(["ok" => true, "result" => $result], JSON_THROW_ON_ERROR)),
-		]);
-		$handler = HandlerStack::create($mock);
-		$handler->push(Middleware::history($history));
-
-		return new class("https://api.telegram.org", "123:TOKEN", $handler) extends TeleBrownServer {
-			public function __construct(string $url, string $token, private readonly HandlerStack $handler)
-			{
-				parent::__construct($url, $token);
-			}
-
-			protected function createClient(array $options): Client
-			{
-				$options["handler"] = $this->handler;
-
-				return parent::createClient($options);
-			}
-		};
 	}
 
 }

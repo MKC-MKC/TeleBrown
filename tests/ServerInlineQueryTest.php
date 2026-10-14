@@ -30,6 +30,26 @@ final class TeleBrownServerInlineQueryTest extends TestCase
 		self::assertSame(["inline_query_id" => "query", "results" => []], json_decode((string)$history[0]["request"]->getBody(), true, 512, JSON_THROW_ON_ERROR));
 	}
 
+	private function createServer(array &$history, GuzzleResponse|null $response = null): TeleBrownServer
+	{
+		$handler = HandlerStack::create(new MockHandler([$response ?? new GuzzleResponse(200, [], '{"ok":true,"result":true}')]));
+		$handler->push(Middleware::history($history));
+
+		return new class("https://api.telegram.org", "123:TOKEN", $handler) extends TeleBrownServer {
+			public function __construct(string $url, string $token, private readonly HandlerStack $handler)
+			{
+				parent::__construct($url, $token);
+			}
+
+			protected function createClient(array $options): Client
+			{
+				$options["handler"] = $this->handler;
+
+				return parent::createClient($options);
+			}
+		};
+	}
+
 	public function testAllResultTypesAreSentAsJsonObjects(): void
 	{
 		$history = [];
@@ -111,26 +131,6 @@ final class TeleBrownServerInlineQueryTest extends TestCase
 		$this->expectExceptionCode(400);
 		$this->expectExceptionMessage("Bad Request: query is too old");
 		$server->answerInlineQuery("expired", []);
-	}
-
-	private function createServer(array &$history, GuzzleResponse|null $response = null): TeleBrownServer
-	{
-		$handler = HandlerStack::create(new MockHandler([$response ?? new GuzzleResponse(200, [], '{"ok":true,"result":true}')]));
-		$handler->push(Middleware::history($history));
-
-		return new class("https://api.telegram.org", "123:TOKEN", $handler) extends TeleBrownServer {
-			public function __construct(string $url, string $token, private readonly HandlerStack $handler)
-			{
-				parent::__construct($url, $token);
-			}
-
-			protected function createClient(array $options): Client
-			{
-				$options["handler"] = $this->handler;
-
-				return parent::createClient($options);
-			}
-		};
 	}
 
 }

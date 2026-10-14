@@ -52,6 +52,29 @@ final class TeleBrownServerDraftTest extends TestCase
 		);
 	}
 
+	private function createServer(array &$history): TeleBrownServer
+	{
+		$mock = new MockHandler([
+			new GuzzleResponse(200, [], '{"ok":true,"result":true}'),
+		]);
+		$handler = HandlerStack::create($mock);
+		$handler->push(Middleware::history($history));
+
+		return new class("https://api.telegram.org", "123:TOKEN", $handler) extends TeleBrownServer {
+			public function __construct(string $url, string $token, private readonly HandlerStack $handler)
+			{
+				parent::__construct($url, $token);
+			}
+
+			protected function createClient(array $options): Client
+			{
+				$options["handler"] = $this->handler;
+
+				return parent::createClient($options);
+			}
+		};
+	}
+
 	public function testSendMessageDraftPreservesEmptyTextAndOmitsUnsetParameters(): void
 	{
 		$history = [];
@@ -82,29 +105,6 @@ final class TeleBrownServerDraftTest extends TestCase
 		} finally {
 			self::assertSame([], $history);
 		}
-	}
-
-	private function createServer(array &$history): TeleBrownServer
-	{
-		$mock = new MockHandler([
-			new GuzzleResponse(200, [], '{"ok":true,"result":true}'),
-		]);
-		$handler = HandlerStack::create($mock);
-		$handler->push(Middleware::history($history));
-
-		return new class("https://api.telegram.org", "123:TOKEN", $handler) extends TeleBrownServer {
-			public function __construct(string $url, string $token, private readonly HandlerStack $handler)
-			{
-				parent::__construct($url, $token);
-			}
-
-			protected function createClient(array $options): Client
-			{
-				$options["handler"] = $this->handler;
-
-				return parent::createClient($options);
-			}
-		};
 	}
 
 }
