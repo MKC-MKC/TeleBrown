@@ -7,6 +7,7 @@ use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response as GuzzleResponse;
+use Haikiri\TeleBrown\Enums;
 use Haikiri\TeleBrown\Objects;
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
@@ -205,6 +206,39 @@ final class TeleBrownServerBotSettingsTest extends TestCase
 		$history = [];
 		self::assertTrue($this->createServer($history, true)->setChatMenuButton(menuButton: new Objects\MenuButton(["type" => "web_app", "text" => "Открыть", "web_app" => new Objects\WebAppInfo(["url" => "https://example.com/app"])])));
 		self::assertSame(["menu_button" => ["type" => "web_app", "text" => "Открыть", "web_app" => ["url" => "https://example.com/app"]]], json_decode((string)$history[0]["request"]->getBody(), true, 512, JSON_THROW_ON_ERROR));
+	}
+
+	public function testVerificationPreservesLegacyDescriptionAndFormattedLinks(): void
+	{
+		foreach (["verifyUser" => ["user_id", 123], "verifyChat" => ["chat_id", "@example"]] as $method => [$key, $target]) {
+			$history = [];
+			self::assertTrue($this->createServer($history, true)->$method($target, ""));
+			self::assertSame(
+				[$key => $target, "custom_description" => ""],
+				json_decode((string)$history[0]["request"]->getBody(), true, 512, JSON_THROW_ON_ERROR),
+			);
+
+			$history = [];
+			self::assertTrue($this->createServer($history, true)->sendRequest($method, [
+				$key => $target, "custom_description" => '<a href="https://example.test">Example</a>',
+				"custom_description_parse_mode" => Enums\ParseModeEnum::HTML->value,
+			])->isSuccess());
+			self::assertSame(
+				"HTML",
+				json_decode((string)$history[0]["request"]->getBody(), true, 512, JSON_THROW_ON_ERROR)["custom_description_parse_mode"],
+			);
+
+			$history = [];
+			$entity = ["type" => "text_link", "offset" => 0, "length" => 7, "url" => "https://example.test"];
+			self::assertTrue($this->createServer($history, true)->sendRequest($method, [
+				$key => $target, "custom_description" => "Example",
+				"custom_description_entities" => [new Objects\MessageEntity($entity)],
+			])->isSuccess());
+			self::assertSame(
+				[$key => $target, "custom_description" => "Example", "custom_description_entities" => [$entity]],
+				json_decode((string)$history[0]["request"]->getBody(), true, 512, JSON_THROW_ON_ERROR),
+			);
+		}
 	}
 
 }

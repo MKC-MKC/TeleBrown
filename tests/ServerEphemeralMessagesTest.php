@@ -15,6 +15,70 @@ use PHPUnit\Framework\TestCase;
 final class TeleBrownServerEphemeralMessagesTest extends TestCase
 {
 
+	public function testCallbackRepliesOmitChatAndReceiverAcrossSendingMethods(): void
+	{
+		$parameters = new Objects\EphemeralMessageParameters([
+			"callback_query_id" => "callback", "replace_callback_query_message" => false,
+		]);
+		$payloads = [
+			"sendMessage" => ["text" => "Ответ"],
+			"sendRichMessage" => ["rich_message" => new Objects\InputRichMessage(["html" => "<p>Ответ</p>"])],
+			"sendAnimation" => ["animation" => "file-animation"],
+			"sendAudio" => ["audio" => "file-audio"],
+			"sendContact" => ["phone_number" => "123", "first_name" => "Example"],
+			"sendDocument" => ["document" => "file-document"],
+			"sendLivePhoto" => ["live_photo" => "file-live", "photo" => "file-photo"],
+			"sendPhoto" => ["photo" => "file-photo"],
+			"sendSticker" => ["sticker" => "file-sticker"],
+			"sendVenue" => ["latitude" => 1.0, "longitude" => 2.0, "title" => "Example", "address" => "Example"],
+			"sendVideo" => ["video" => "file-video"],
+			"sendVideoNote" => ["video_note" => "file-note"],
+			"sendVoice" => ["voice" => "file-voice"],
+		];
+
+		foreach ($payloads as $method => $payload) {
+			$history = [];
+			$server = $this->createServer($history, ["message_id" => 0, "ephemeral_message_id" => 42]);
+			$headers = ["Content-Type" => in_array($method, ["sendMessage", "sendContact", "sendVenue"], true)
+				? "application/json" : "multipart/form-data"];
+			$response = $server->sendRequest(
+				$method,
+				[...$payload, "ephemeral_message_parameters" => $parameters],
+				$headers,
+			);
+			self::assertSame(42, $response->getData()["ephemeral_message_id"]);
+			self::assertSame("/bot123:TOKEN/" . $method, $history[0]["request"]->getUri()->getPath());
+
+			if ($history[0]["request"]->getHeaderLine("Content-Type") === "application/json") {
+				$data = json_decode((string)$history[0]["request"]->getBody(), true, 512, JSON_THROW_ON_ERROR);
+				$ephemeral = $data["ephemeral_message_parameters"];
+			} else {
+				$data = $this->requestParts($history);
+				$ephemeral = json_decode($data["ephemeral_message_parameters"]["contents"], true, 512, JSON_THROW_ON_ERROR);
+			}
+			self::assertArrayNotHasKey("chat_id", $data, $method);
+			self::assertSame($parameters->getAsArray(), $ephemeral, $method);
+			self::assertArrayNotHasKey("receiver_user_id", $ephemeral, $method);
+		}
+
+		self::assertSame(0, $parameters->getReceiverUserId());
+		self::assertNull($parameters->getData("receiver_user_id"));
+	}
+
+	public function testTextSendingKeepsPositionalArguments(): void
+	{
+		$history = [];
+		$this->createServer($history, ["message_id" => 42])->sendMessage(
+			17, "0", "business", Enums\ParseModeEnum::HTML, 5,
+		);
+
+		self::assertSame([
+			"chat_id" => 17, "text" => "0",
+			"business_connection_id" => "business", "parse_mode" => "HTML", "message_thread_id" => 5,
+		], json_decode((string)$history[0]["request"]->getBody(), true, 512, JSON_THROW_ON_ERROR));
+		self::assertSame(123, (new Objects\EphemeralMessageParameters(["receiver_user_id" => 123]))->getReceiverUserId());
+	}
+
 	public function testTextEditingSupportsEntitiesAndRichContent(): void
 	{
 		$history = [];

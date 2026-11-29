@@ -12,7 +12,7 @@ class EphemeralMessageParameters extends ResponseWrapper
 	/**
 	 * Получаем идентификатор пользователя, которому предназначено сообщение.
 	 *
-	 * @return int Идентификатор получателя, например 123456789.
+	 * @return int Идентификатор получателя, например 123456789, или 0, если получатель не указан.
 	 * @see https://core.telegram.org/bots/api#ephemeralmessageparameters
 	 */
 	public function getReceiverUserId(): int
