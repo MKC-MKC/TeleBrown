@@ -8,8 +8,8 @@ use Haikiri\TeleBrown\ResponseWrapper;
 
 /**
  * CallbackQuery – This object represents an incoming callback query from a callback button in an inline keyboard.
- * If the button that originated the query was attached to a message sent by the bot, the field message will be present.
- * If the button was attached to a message sent via the bot (in inline mode), the field inline_message_id will be present.
+ * For buttons in messages sent by the bot, message or inline_message_id is present depending on callback_query_mode.
+ * If the button was attached to a message sent via the bot (in inline mode), inline_message_id will be present.
  * Exactly one of the fields data or game_short_name will be present.
  * @see https://core.telegram.org/bots/api#callbackquery
  */

@@ -264,4 +264,18 @@ final class UpdateObjectsTest extends TestCase
 		self::assertSame("canceled", $subscription->getSubscription()->getState());
 	}
 
+	public function testCallbackWithoutMessageKeepsInlineTargetAndSender(): void
+	{
+		$update = new Update(["callback_query" => [
+			"id" => "callback", "from" => ["id" => 123, "is_bot" => false, "first_name" => "Example"],
+			"chat_instance" => "chat", "inline_message_id" => "inline-target", "data" => "action",
+		]]);
+
+		self::assertSame(UpdateEnum::CALLBACK_QUERY, $update->getType());
+		self::assertSame("inline-target", $update->getCallbackQuery()->getInlineMessageId());
+		self::assertSame(123, $update->getUser()->getId());
+		self::assertNull($update->getChat());
+		self::assertNull($update->getActualMessage());
+	}
+
 }
