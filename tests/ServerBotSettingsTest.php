@@ -79,6 +79,49 @@ final class TeleBrownServerBotSettingsTest extends TestCase
 		self::assertSame(123, $server->getMe()->getId());
 	}
 
+	public function testSettingsPreserveFalseZeroAndEmptyPlaceholder(): void
+	{
+		$history = [];
+		self::assertTrue($this->createServer($history, true)->setMySettings(
+			supportsInlineQueries: false,
+			inlineQueryPlaceholder: "",
+			needsInlineQueryLocation: false,
+			inlineFeedbackShareDenominator: 0,
+			canJoinGroups: false,
+			canReadAllGroupMessages: false,
+			canConnectToBusiness: false,
+			canManageBots: false,
+			supportsGuestQueries: false,
+			supportsJoinRequestQueries: false,
+			hasTopicsEnabled: false,
+			allowsUsersToCreateTopics: false,
+			hasTopicSidebar: false,
+			canCommunicateWithBots: false,
+			callbackQueryMode: "inline",
+		));
+
+		self::assertSame("/bot123:TOKEN/setMySettings", $history[0]["request"]->getUri()->getPath());
+		self::assertSame([
+			"supports_inline_queries" => false, "inline_query_placeholder" => "",
+			"needs_inline_query_location" => false, "inline_feedback_share_denominator" => 0,
+			"can_join_groups" => false, "can_read_all_group_messages" => false,
+			"can_connect_to_business" => false, "can_manage_bots" => false,
+			"supports_guest_queries" => false, "supports_join_request_queries" => false,
+			"has_topics_enabled" => false, "allows_users_to_create_topics" => false,
+			"has_topic_sidebar" => false, "can_communicate_with_bots" => false, "callback_query_mode" => "inline",
+		], json_decode((string)$history[0]["request"]->getBody(), true, 512, JSON_THROW_ON_ERROR));
+	}
+
+	public function testSettingsOmitUnspecifiedValues(): void
+	{
+		$history = [];
+		self::assertTrue($this->createServer($history, true)->setMySettings(hasTopicSidebar: true));
+		self::assertSame(
+			["has_topic_sidebar" => true],
+			json_decode((string)$history[0]["request"]->getBody(), true, 512, JSON_THROW_ON_ERROR),
+		);
+	}
+
 	public function testManagedAccessPreservesFalseAndEmptyUsers(): void
 	{
 		$history = [];

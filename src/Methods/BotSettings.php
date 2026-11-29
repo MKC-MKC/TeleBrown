@@ -11,6 +11,68 @@ trait BotSettings
 {
 
 	/**
+	 * Изменяем только переданные настройки бота.
+	 *
+	 * @param bool|null $supportsInlineQueries Включить inline-запросы.
+	 * @param string|null $inlineQueryPlaceholder Подсказка, например "Поиск"; пустая строка возвращает стандартную.
+	 * @param bool|null $needsInlineQueryLocation Запрашивать геопозицию для каждого inline-запроса.
+	 * @param int|null $inlineFeedbackShareDenominator Получать 1 из 1, 10, 100 или 1000 выбранных результатов; 0 отключает.
+	 * @param bool|null $canJoinGroups Разрешить добавление бота в группы.
+	 * @param bool|null $canReadAllGroupMessages Отключить режим приватности в группах.
+	 * @param bool|null $canConnectToBusiness Разрешить подключение бота к пользовательским аккаунтам.
+	 * @param bool|null $canManageBots Разрешить создание ботов под управлением этого бота.
+	 * @param bool|null $supportsGuestQueries Разрешить гостевые запросы из чатов, в которых бот не состоит.
+	 * @param bool|null $supportsJoinRequestQueries Разрешить назначение бота для проверки запросов вступления.
+	 * @param bool|null $hasTopicsEnabled Включить темы в личных чатах с ботом.
+	 * @param bool|null $allowsUsersToCreateTopics Разрешить пользователям создавать и удалять темы.
+	 * @param bool|null $hasTopicSidebar Показывать темы в боковой панели.
+	 * @param bool|null $canCommunicateWithBots Разрешить общение с другими ботами.
+	 * @param string|null $callbackQueryMode Формат callback-запросов: default, auto или inline.
+	 * @return bool true при успешном выполнении.
+	 * @throws TelegramMainException
+	 * @see https://core.telegram.org/bots/api#setmysettings
+	 */
+	public function setMySettings(
+		bool|null   $supportsInlineQueries = null,
+		string|null $inlineQueryPlaceholder = null,
+		bool|null   $needsInlineQueryLocation = null,
+		int|null    $inlineFeedbackShareDenominator = null,
+		bool|null   $canJoinGroups = null,
+		bool|null   $canReadAllGroupMessages = null,
+		bool|null   $canConnectToBusiness = null,
+		bool|null   $canManageBots = null,
+		bool|null   $supportsGuestQueries = null,
+		bool|null   $supportsJoinRequestQueries = null,
+		bool|null   $hasTopicsEnabled = null,
+		bool|null   $allowsUsersToCreateTopics = null,
+		bool|null   $hasTopicSidebar = null,
+		bool|null   $canCommunicateWithBots = null,
+		string|null $callbackQueryMode = null,
+	): bool
+	{
+		return $this->sendRequest(
+			method: __FUNCTION__,
+			params: [
+				"supports_inline_queries" => $supportsInlineQueries,
+				"inline_query_placeholder" => $inlineQueryPlaceholder,
+				"needs_inline_query_location" => $needsInlineQueryLocation,
+				"inline_feedback_share_denominator" => $inlineFeedbackShareDenominator,
+				"can_join_groups" => $canJoinGroups,
+				"can_read_all_group_messages" => $canReadAllGroupMessages,
+				"can_connect_to_business" => $canConnectToBusiness,
+				"can_manage_bots" => $canManageBots,
+				"supports_guest_queries" => $supportsGuestQueries,
+				"supports_join_request_queries" => $supportsJoinRequestQueries,
+				"has_topics_enabled" => $hasTopicsEnabled,
+				"allows_users_to_create_topics" => $allowsUsersToCreateTopics,
+				"has_topic_sidebar" => $hasTopicSidebar,
+				"can_communicate_with_bots" => $canCommunicateWithBots,
+				"callback_query_mode" => $callbackQueryMode,
+			],
+		)->isSuccess();
+	}
+
+	/**
 	 * Изменяем имя бота.
 	 *
 	 * @param string|null $name Новое имя бота, 0-64 символа. Пустая строка удаляет имя для указанного языка.
