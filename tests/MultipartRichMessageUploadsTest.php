@@ -21,7 +21,7 @@ final class MultipartRichMessageUploadsTest extends TestCase
 				$blocks[] = ["type" => $type, $type => $input];
 				$media[] = ["id" => $type, "media" => $input];
 			}
-			foreach (["blockquote", "collage", "slideshow", "details"] as $type) {
+			foreach (["blockquote", "expandable_blockquote", "collage", "slideshow", "details"] as $type) {
 				$blocks = [["type" => $type, "blocks" => $blocks]];
 			}
 			$blocks = [["type" => "list", "items" => [["blocks" => $blocks]]]];
@@ -38,7 +38,7 @@ final class MultipartRichMessageUploadsTest extends TestCase
 			self::assertSame("file-id", $message["media"][6]["media"]["media"]);
 			self::assertSame("https://example.test/photo.jpg", $message["media"][7]["media"]["media"]);
 			$nested = $message["blocks"][0]["items"][0]["blocks"];
-			for ($i = 0; $i < 4; $i++) $nested = $nested[0]["blocks"];
+			for ($i = 0; $i < 5; $i++) $nested = $nested[0]["blocks"];
 			foreach (["photo", "video", "audio", "animation", "document", "voice_note"] as $index => $type) {
 				foreach ([$message["media"][$index]["media"], $nested[$index][$type]] as $input) {
 					self::assertStringStartsWith("attach://", $input["media"]);

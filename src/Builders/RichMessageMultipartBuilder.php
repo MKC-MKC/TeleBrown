@@ -11,7 +11,7 @@ class RichMessageMultipartBuilder
 {
 
 	private const MEDIA_TYPES = ["photo", "video", "audio", "animation", "document", "voice_note"];
-	private const CONTAINER_TYPES = ["blockquote", "collage", "slideshow", "details"];
+	private const CONTAINER_TYPES = ["blockquote", "expandable_blockquote", "collage", "slideshow", "details"];
 
 	/**
 	 * Медиа в HTML и Markdown задаются полем media. Содержимое сообщения также можно задать списком blocks.
