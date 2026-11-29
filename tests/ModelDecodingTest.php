@@ -82,4 +82,36 @@ final class ModelDecodingTest extends TestCase
 		self::assertSame([41, 42], $deleted->getDeletedBusinessMessages()->getMessageIds());
 	}
 
+	public function testWalletCardAndShareThemePreserveNestedFields(): void
+	{
+		$card = ["address" => "anonymous-address", "amount" => "12345678901234567890", "stickers" => []];
+		$theme = ["type" => "emoji", "emojis" => [["type" => "emoji", "emoji" => "🐈"]]];
+		$chat = new Objects\ChatFullInfo(["ton_wallet_card" => $card, "share_theme" => $theme]);
+
+		self::assertSame($card, $chat->getTonWalletCard());
+		self::assertSame($theme, $chat->getShareTheme());
+		self::assertNull((new Objects\ChatFullInfo([]))->getTonWalletCard());
+		self::assertNull((new Objects\ChatFullInfo([]))->getShareTheme());
+	}
+
+	public function testNewServiceMessagesPreserveTransferAndInviter(): void
+	{
+		$transfer = [
+			"transaction_id" => "anonymous-transaction", "peer_address" => "anonymous-address",
+			"amount" => "12345678901234567890", "comment" => "Пример",
+		];
+		$message = new Objects\Message(["ton_wallet_transfer" => $transfer]);
+		self::assertSame("ton_wallet_transfer", $message->getType()?->value);
+		self::assertSame($transfer, $message->getTonWalletTransfer());
+		self::assertSame([], (new Objects\Message([]))->getTonWalletTransfer());
+
+		$waived = new Objects\Message(["paid_messages_waived" => []]);
+		self::assertSame("paid_messages_waived", $waived->getType()?->value);
+		self::assertSame([], $waived->getPaidMessagesWaived());
+
+		$inviter = ["id" => 123, "is_bot" => false, "first_name" => "Example"];
+		$access = new Objects\Message(["write_access_allowed" => ["inviter" => $inviter]]);
+		self::assertSame($inviter, $access->getWriteAccessAllowed()["inviter"]);
+	}
+
 }

@@ -338,4 +338,26 @@ class ChatFullInfo extends ResponseWrapper
 		return $data === null ? null : new Community($data);
 	}
 
+	/**
+	 * Получаем карточку TON-кошелька, показанную в профиле пользователя.
+	 *
+	 * @return array|null Данные TonWalletCard с адресом, балансом и стикерами или null, если карточки нет.
+	 * @see https://core.telegram.org/bots/api#chatfullinfo
+	 */
+	public function getTonWalletCard(): array|null
+	{
+		return $this->getData("ton_wallet_card");
+	}
+
+	/**
+	 * Получаем тему экрана отправки ссылки на пользователя или чат.
+	 *
+	 * @return array|null Данные ChatShareTheme, например ["type" => "emoji", "emojis" => []], или null.
+	 * @see https://core.telegram.org/bots/api#chatfullinfo
+	 */
+	public function getShareTheme(): array|null
+	{
+		return $this->getData("share_theme");
+	}
+
 }

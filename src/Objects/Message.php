@@ -100,6 +100,8 @@ class Message extends MaybeInaccessibleMessage
 			$this->getData("giveaway_created") !== null => MessageTypesEnum::GIVEAWAY_CREATED,
 			$this->getData("giveaway_completed") !== null => MessageTypesEnum::GIVEAWAY_COMPLETED,
 			$this->getData("web_app_data") !== null => MessageTypesEnum::WEB_APP_DATA,
+			$this->getData("ton_wallet_transfer") !== null => MessageTypesEnum::TON_WALLET_TRANSFER,
+			$this->getData("paid_messages_waived") !== null => MessageTypesEnum::PAID_MESSAGES_WAIVED,
 			default => null
 		};
 	}
@@ -1387,6 +1389,28 @@ class Message extends MaybeInaccessibleMessage
 	public function getSuggestedPostRefunded(): array
 	{
 		return (array)$this->getData("suggested_post_refunded", []);
+	}
+
+	/**
+	 * Получаем сведения о переводе через TON-кошелёк из служебного сообщения.
+	 *
+	 * @return array Данные TonWalletTransfer с transaction_id, peer_address и amount или пустой массив.
+	 * @see https://core.telegram.org/bots/api#message
+	 */
+	public function getTonWalletTransfer(): array
+	{
+		return (array)$this->getData("ton_wallet_transfer", []);
+	}
+
+	/**
+	 * Получаем служебное событие об использовании ссылки для отправки сообщений без оплаты.
+	 *
+	 * @return array Данные PaidMessagesWaived; объект события может быть пустым.
+	 * @see https://core.telegram.org/bots/api#message
+	 */
+	public function getPaidMessagesWaived(): array
+	{
+		return (array)$this->getData("paid_messages_waived", []);
 	}
 
 }

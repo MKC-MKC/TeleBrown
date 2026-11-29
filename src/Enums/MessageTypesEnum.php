@@ -82,5 +82,7 @@ enum MessageTypesEnum: string
 	case GIVEAWAY_CREATED = "giveaway_created";
 	case GIVEAWAY_COMPLETED = "giveaway_completed";
 	case WEB_APP_DATA = "web_app_data";
+	case TON_WALLET_TRANSFER = "ton_wallet_transfer";
+	case PAID_MESSAGES_WAIVED = "paid_messages_waived";
 
 }
