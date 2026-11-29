@@ -101,4 +101,21 @@ final class TeleBrownServerChatInformationMethodsTest extends TestCase
 		self::assertSame([], $this->createServer($history, [])->getChatAdministrators(42));
 	}
 
+	public function testShareThemeBackdropsKeepIdentifiersAndColors(): void
+	{
+		$history = [];
+		$data = ["backdrops" => [[
+			"id" => 1, "name" => "Example",
+			"colors" => ["center_color" => 1, "edge_color" => 2, "symbol_color" => 3, "text_color" => 4],
+		]]];
+		$result = $this->createServer($history, $data)->getChatShareThemeBackdrops();
+
+		self::assertInstanceOf(Objects\ChatShareThemeBackdrops::class, $result);
+		self::assertSame($data["backdrops"], $result->getBackdrops());
+		self::assertSame("/bot123:TOKEN/getChatShareThemeBackdrops", $history[0]["request"]->getUri()->getPath());
+		self::assertSame([], json_decode((string)$history[0]["request"]->getBody(), true, 512, JSON_THROW_ON_ERROR));
+		$history = [];
+		self::assertSame([], $this->createServer($history, ["backdrops" => []])->getChatShareThemeBackdrops()->getBackdrops());
+	}
+
 }

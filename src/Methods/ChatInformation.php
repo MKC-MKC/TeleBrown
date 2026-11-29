@@ -85,4 +85,18 @@ trait ChatInformation
 		return Objects\ChatMember::getChatMember($response->getData());
 	}
 
+	/**
+	 * Получаем доступные фоны для темы экрана отправки ссылки на пользователя или чат.
+	 *
+	 * @return Objects\ChatShareThemeBackdrops Каталог с идентификаторами, названиями и цветами фонов.
+	 * @throws TelegramMainException
+	 * @see https://core.telegram.org/bots/api#getchatsharethemebackdrops
+	 */
+	public function getChatShareThemeBackdrops(): Objects\ChatShareThemeBackdrops
+	{
+		return new Objects\ChatShareThemeBackdrops(
+			$this->sendRequest(method: __FUNCTION__)->getData()
+		);
+	}
+
 }
