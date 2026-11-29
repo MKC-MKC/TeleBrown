@@ -11,6 +11,7 @@ use GuzzleHttp\Psr7\Response as GuzzleResponse;
 use Haikiri\TeleBrown\Exceptions\TelegramMainException;
 use Haikiri\TeleBrown\Objects\ResponseParameters;
 use Haikiri\TeleBrown\TeleBrownServer;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class ServerErrorsTest extends TestCase
@@ -138,8 +139,8 @@ final class ServerErrorsTest extends TestCase
 	 *
 	 * @param mixed $parameters Например, строка вместо объекта или retry_after вместо Integer.
 	 * @param class-string<Throwable> $exception Ожидаемый отказ разбора параметров API.
-	 * @dataProvider malformedParameters
 	 */
+	#[DataProvider("malformedParameters")]
 	public function testMalformedParametersAreRejected(mixed $parameters, string $exception): void
 	{
 		$server = $this->createServer([new GuzzleResponse(429, [], json_encode([
