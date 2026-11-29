@@ -132,4 +132,29 @@ final class TeleBrownServerRichMessagesTest extends TestCase
 		self::assertSame(["rich_message" => $rich->getAsArray(), "inline_message_id" => "inline-id"], json_decode((string)$request->getBody(), true, 512, JSON_THROW_ON_ERROR));
 	}
 
+	public function testRichReplyPreservesFormattedQuoteInRequestAndResponse(): void
+	{
+		$history = [];
+		$quote = ["Текст ", ["type" => "bold", "text" => "цитаты"]];
+		$reply = new Objects\ReplyParameters(["message_id" => 42, "quote_rich_texts" => $quote]);
+		$server = $this->createServer($history, [
+			"message_id" => 43, "quote" => ["text" => "Текст цитаты", "rich_texts" => $quote, "position" => 0],
+		]);
+		$message = $server->sendRichMessage(
+			17,
+			new Objects\InputRichMessage(["blocks" => [["type" => "paragraph", "text" => "Ответ"]]]),
+			replyParameters: $reply,
+		);
+
+		self::assertSame($quote, $reply->getQuoteRichTexts());
+		self::assertNull((new Objects\ReplyParameters([]))->getQuoteRichTexts());
+		self::assertSame([], (new Objects\ReplyParameters(["quote_rich_texts" => []]))->getQuoteRichTexts());
+		$parts = $this->requestParts($history);
+		self::assertSame(
+			["message_id" => 42, "quote_rich_texts" => $quote],
+			json_decode($parts["reply_parameters"]["contents"], true, 512, JSON_THROW_ON_ERROR),
+		);
+		self::assertSame($quote, $message->getQuote()["rich_texts"]);
+	}
+
 }

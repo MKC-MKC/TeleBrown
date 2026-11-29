@@ -82,6 +82,17 @@ class ReplyParameters extends ResponseWrapper
 	}
 
 	/**
+	 * Получаем цитату из сообщения с расширенным форматированием.
+	 *
+	 * @return array|null Список RichText, например ["Текст"], или null, если цитата не задана.
+	 * @see https://core.telegram.org/bots/api#replyparameters
+	 */
+	public function getQuoteRichTexts(): array|null
+	{
+		return $this->getData("quote_rich_texts");
+	}
+
+	/**
 	 * Optional. Position of the quote in the original message in UTF-16 code units
 	 *
 	 * @return int
