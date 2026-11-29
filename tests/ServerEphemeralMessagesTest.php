@@ -12,7 +12,7 @@ use Haikiri\TeleBrown\Objects;
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
 
-final class TeleBrownServerEphemeralMessagesTest extends TestCase
+final class ServerEphemeralMessagesTest extends TestCase
 {
 
 	public function testCallbackRepliesOmitChatAndReceiverAcrossSendingMethods(): void

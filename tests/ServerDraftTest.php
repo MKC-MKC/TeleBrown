@@ -12,7 +12,7 @@ use Haikiri\TeleBrown\Exceptions\TelegramMainException;
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
 
-final class TeleBrownServerDraftTest extends TestCase
+final class ServerDraftTest extends TestCase
 {
 
 	public function testSendMessageDraftPassesContractParameters(): void

@@ -11,7 +11,7 @@ use Haikiri\TeleBrown\Objects;
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
 
-final class TeleBrownServerChatInformationMethodsTest extends TestCase
+final class ServerChatInformationMethodsTest extends TestCase
 {
 
 	public function testChatInformationReturnsFullModel(): void

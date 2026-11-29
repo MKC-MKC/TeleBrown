@@ -11,7 +11,7 @@ use Haikiri\TeleBrown\Objects;
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
 
-final class TeleBrownServerPreparedMessagesTest extends TestCase
+final class ServerPreparedMessagesTest extends TestCase
 {
 
 	public function testInlineResultPreservesNestedKeyboardAndEntities(): void

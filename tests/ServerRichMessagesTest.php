@@ -11,7 +11,7 @@ use Haikiri\TeleBrown\Objects;
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
 
-final class TeleBrownServerRichMessagesTest extends TestCase
+final class ServerRichMessagesTest extends TestCase
 {
 
 	public function testRichMessageUploadsReferencedMedia(): void

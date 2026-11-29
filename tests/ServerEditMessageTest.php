@@ -12,7 +12,7 @@ use Haikiri\TeleBrown\Objects\Message;
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
 
-final class TeleBrownServerEditMessageTest extends TestCase
+final class ServerEditMessageTest extends TestCase
 {
 
 	public function testEditInlineMessageReturnsTrueAndOmitsChatAddress(): void

@@ -12,7 +12,7 @@ use Haikiri\TeleBrown\Objects;
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
 
-final class TeleBrownServerBotSettingsTest extends TestCase
+final class ServerBotSettingsTest extends TestCase
 {
 
 	public function testBotInfoKeepsUserCompatibilityAndExposesSettings(): void

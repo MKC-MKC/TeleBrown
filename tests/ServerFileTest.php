@@ -13,7 +13,7 @@ use Haikiri\TeleBrown\Exceptions\TelegramMainException;
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
 
-final class TeleBrownServerFileTest extends TestCase
+final class ServerFileTest extends TestCase
 {
 	public function testSetWebhookUploadsCertificateOnlyWhenProvided(): void
 	{

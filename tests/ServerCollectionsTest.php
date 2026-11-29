@@ -11,7 +11,7 @@ use Haikiri\TeleBrown\Objects;
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
 
-final class TeleBrownServerCollectionsTest extends TestCase
+final class ServerCollectionsTest extends TestCase
 {
 
 	public function testProfilePhotoSizesAndAudioAreModels(): void

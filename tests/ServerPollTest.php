@@ -12,7 +12,7 @@ use Haikiri\TeleBrown\Objects\Poll;
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
 
-final class TeleBrownServerPollTest extends TestCase
+final class ServerPollTest extends TestCase
 {
 
 	public function testBothStopPollNamesUseOfficialRouteAndDecodePoll(): void

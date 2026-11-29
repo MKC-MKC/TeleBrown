@@ -19,7 +19,7 @@ use Haikiri\TeleBrown\Objects\SuggestedPostParameters;
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
 
-final class TeleBrownServerMediaTest extends TestCase
+final class ServerMediaTest extends TestCase
 {
 
 	public function testFileIdsAndUrlsAreSentAsTextAndResponsesBecomeMessages(): void

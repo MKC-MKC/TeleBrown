@@ -13,7 +13,7 @@ use Haikiri\TeleBrown\Objects\Message;
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
 
-final class TeleBrownServerLiveLocationsTest extends TestCase
+final class ServerLiveLocationsTest extends TestCase
 {
 
 	public function testEditInlineLocationPreservesZeroCoordinatesAndAccuracy(): void

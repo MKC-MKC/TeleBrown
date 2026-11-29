@@ -13,7 +13,7 @@ use Haikiri\TeleBrown\Objects\SuggestedPostParameters;
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
 
-final class TeleBrownServerDirectMessagesTest extends TestCase
+final class ServerDirectMessagesTest extends TestCase
 {
 
 	public function testMessageRoutesPassDirectMessagesParameters(): void

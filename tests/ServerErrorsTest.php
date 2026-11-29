@@ -13,7 +13,7 @@ use Haikiri\TeleBrown\Objects\ResponseParameters;
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
 
-final class TeleBrownServerErrorsTest extends TestCase
+final class ServerErrorsTest extends TestCase
 {
 
 	/**

@@ -12,7 +12,7 @@ use Haikiri\TeleBrown\Objects\MessageGenerationStopped;
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
 
-final class TeleBrownServerStoppedMessageGenerationTest extends TestCase
+final class ServerStoppedMessageGenerationTest extends TestCase
 {
 
 	public function testGetUpdatesDecodesStoppedMessageGeneration(): void

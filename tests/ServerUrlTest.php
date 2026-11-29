@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
 
-final class TeleBrownServerUrlTest extends TestCase
+final class ServerUrlTest extends TestCase
 {
 
 	public static function testRequestUrlNormalization(): void

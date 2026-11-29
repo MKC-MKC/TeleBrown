@@ -17,7 +17,7 @@ use Haikiri\TeleBrown\Objects\WebAppInfo;
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
 
-final class TeleBrownServerInlineQueryTest extends TestCase
+final class ServerInlineQueryTest extends TestCase
 {
 
 	public function testEmptyResultsAndOptionalParameters(): void

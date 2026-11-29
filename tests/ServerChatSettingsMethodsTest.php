@@ -10,7 +10,7 @@ use GuzzleHttp\Psr7\Response as GuzzleResponse;
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
 
-final class TeleBrownServerChatSettingsMethodsTest extends TestCase
+final class ServerChatSettingsMethodsTest extends TestCase
 {
 
 	public function testChatPhotoUploadsLocalFile(): void

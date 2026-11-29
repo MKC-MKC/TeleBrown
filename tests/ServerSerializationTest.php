@@ -14,7 +14,7 @@ use Haikiri\TeleBrown\Objects\ReplyParameters;
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
 
-final class TeleBrownServerSerializationTest extends TestCase
+final class ServerSerializationTest extends TestCase
 {
 
 	public function testGetAsArrayConvertsNestedModelsAndPreservesValues(): void

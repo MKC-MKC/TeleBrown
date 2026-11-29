@@ -12,7 +12,7 @@ use Haikiri\TeleBrown\Objects;
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
 
-final class TeleBrownServerAdditionalMediaTest extends TestCase
+final class ServerAdditionalMediaTest extends TestCase
 {
 
 	public function testsendVoiceUploadsFileAndPreservesFalse(): void

@@ -14,7 +14,7 @@ use Haikiri\TeleBrown\Objects\MessageEntity;
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
 
-final class TeleBrownServerMessageEditingTest extends TestCase
+final class ServerMessageEditingTest extends TestCase
 {
 
 	public function testReplyMarkupEditsChatAndInlineMessagesAndRemovesButtons(): void

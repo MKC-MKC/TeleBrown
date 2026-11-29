@@ -11,7 +11,7 @@ use Haikiri\TeleBrown\Objects;
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
 
-final class TeleBrownServerStickersTest extends TestCase
+final class ServerStickersTest extends TestCase
 {
 
 	public function testCustomEmojiResultsAreHydratedAndCanBeEmpty(): void

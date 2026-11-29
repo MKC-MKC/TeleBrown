@@ -11,7 +11,7 @@ use Haikiri\TeleBrown\Objects;
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
 
-final class TeleBrownServerChatInvitesMethodsTest extends TestCase
+final class ServerChatInvitesMethodsTest extends TestCase
 {
 
 	public function testExportChatInviteLinkReturnsInviteLink(): void

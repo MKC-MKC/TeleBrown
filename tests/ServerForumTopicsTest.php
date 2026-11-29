@@ -13,7 +13,7 @@ use Haikiri\TeleBrown\Objects\Sticker;
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
 
-final class TeleBrownServerForumTopicsTest extends TestCase
+final class ServerForumTopicsTest extends TestCase
 {
 
 	public function testCreateTopicDecodesResultAndOmitsOptionalParameters(): void

@@ -12,7 +12,7 @@ use Haikiri\TeleBrown\Objects\ReactionTypeCustomEmoji;
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
 
-final class TeleBrownServerContractParametersTest extends TestCase
+final class ServerContractParametersTest extends TestCase
 {
 
 	public function testEmptyAllowedUpdatesAreSentWhileOmittedValueIsNotSent(): void

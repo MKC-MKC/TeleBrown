@@ -15,7 +15,7 @@ use Haikiri\TeleBrown\Objects\MessageEntity;
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
 
-final class TeleBrownServerEditMediaTest extends TestCase
+final class ServerEditMediaTest extends TestCase
 {
 
 	public function testInlineMediaTypesUseJsonAndReturnTrue(): void

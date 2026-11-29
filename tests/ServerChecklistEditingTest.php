@@ -11,7 +11,7 @@ use Haikiri\TeleBrown\Objects;
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
 
-final class TeleBrownServerChecklistEditingTest extends TestCase
+final class ServerChecklistEditingTest extends TestCase
 {
 
 	public function testChecklistEditingSerializesTasksAndReturnsMessage(): void

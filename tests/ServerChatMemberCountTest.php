@@ -10,7 +10,7 @@ use GuzzleHttp\Psr7\Response as GuzzleResponse;
 use Haikiri\TeleBrown\TeleBrownServer;
 use PHPUnit\Framework\TestCase;
 
-final class TeleBrownServerChatMemberCountTest extends TestCase
+final class ServerChatMemberCountTest extends TestCase
 {
 
 	public function testGetChatMemberCountReturnsIntegerResult(): void
