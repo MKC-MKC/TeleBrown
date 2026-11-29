@@ -14,6 +14,71 @@ use PHPUnit\Framework\TestCase;
 final class TeleBrownServerBotSettingsTest extends TestCase
 {
 
+	public function testBotInfoKeepsUserCompatibilityAndExposesSettings(): void
+	{
+		$history = [];
+		$data = [
+			"id" => 123, "is_bot" => true, "first_name" => "Example", "username" => "example_bot",
+			"active_usernames" => ["example_bot", "example_app"], "inline_query_placeholder" => "Поиск",
+			"can_join_groups" => true, "can_read_all_group_messages" => false,
+			"supports_guest_queries" => true, "supports_inline_queries" => true,
+			"needs_inline_query_location" => true, "can_connect_to_business" => false,
+			"has_main_web_app" => false, "has_topics_enabled" => true, "allows_users_to_create_topics" => false,
+			"has_topic_sidebar" => true, "can_manage_bots" => false, "supports_join_request_queries" => true,
+		];
+		$bot = $this->createServer($history, $data)->getMe();
+
+		self::assertInstanceOf(Objects\BotFullInfo::class, $bot);
+		self::assertInstanceOf(Objects\User::class, $bot);
+		self::assertSame(123, $bot->getId());
+		self::assertTrue($bot->isBot());
+		self::assertSame("Example", $bot->getFirstName());
+		self::assertSame("example_bot", $bot->getUsername());
+		self::assertSame(["example_bot", "example_app"], $bot->getActiveUsernames());
+		self::assertSame("Поиск", $bot->getInlineQueryPlaceholder());
+		self::assertTrue($bot->canJoinGroups());
+		self::assertFalse($bot->canReadAllGroupMessages());
+		self::assertTrue($bot->supportsGuestQueries());
+		self::assertTrue($bot->supportsInlineQueries());
+		self::assertTrue($bot->needsInlineQueryLocation());
+		self::assertFalse($bot->canConnectToBusiness());
+		self::assertFalse($bot->hasMainWebApp());
+		self::assertTrue($bot->hasTopicsEnabled());
+		self::assertFalse($bot->allowsUsersToCreateTopics());
+		self::assertTrue($bot->hasTopicSidebar());
+		self::assertFalse($bot->canManageBots());
+		self::assertTrue($bot->supportsJoinRequestQueries());
+		self::assertSame($data, $bot->getAsArray());
+	}
+
+	public function testBotInfoHandlesMissingOptionalFieldsAndFalseSettings(): void
+	{
+		$history = [];
+		$bot = $this->createServer($history, [
+			"id" => 123, "is_bot" => true, "first_name" => "Example",
+			"needs_inline_query_location" => false, "has_topic_sidebar" => false,
+		])->getMe();
+
+		self::assertSame([], $bot->getActiveUsernames());
+		self::assertNull($bot->getInlineQueryPlaceholder());
+		self::assertFalse($bot->needsInlineQueryLocation());
+		self::assertFalse($bot->hasTopicSidebar());
+		self::assertSame("", $bot->getUsername());
+	}
+
+	public function testBotInfoKeepsLegacyGetMeOverrideSignature(): void
+	{
+		$server = new class("https://telegram.example.test", "123:TOKEN") extends TeleBrownServer {
+			public function getMe(): Objects\User
+			{
+				return new Objects\User(["id" => 123, "is_bot" => true, "first_name" => "Example"]);
+			}
+		};
+
+		self::assertInstanceOf(Objects\User::class, $server->getMe());
+		self::assertSame(123, $server->getMe()->getId());
+	}
+
 	public function testManagedAccessPreservesFalseAndEmptyUsers(): void
 	{
 		$history = [];

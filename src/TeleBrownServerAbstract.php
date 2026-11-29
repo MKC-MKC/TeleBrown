@@ -145,18 +145,18 @@ abstract class TeleBrownServerAbstract
 
 	/**
 	 * Простой метод для тестирования токена аутентификации вашего бота.
-	 * Не требует параметров. Возвращает основную информацию о боте в виде объекта User.
+	 * Не требует параметров. Возвращает полную информацию о боте в виде объекта BotFullInfo.
 	 *
 	 * A simple method for testing your bot's authentication token.
-	 * Requires no parameters. Returns basic information about the bot in form of a User object.
+	 * Requires no parameters. Returns full information about the bot in form of a BotFullInfo object.
 	 *
-	 * @return Objects\User
+	 * @return Objects\BotFullInfo
 	 * @throws TelegramMainException
 	 * @see https://core.telegram.org/bots/api#getme
 	 */
 	public function getMe(): Objects\User
 	{
-		return new Objects\User(
+		return new Objects\BotFullInfo(
 			$this->sendRequest(method: __FUNCTION__)->getData()
 		);
 	}
